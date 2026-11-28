@@ -4,6 +4,7 @@ package com.descansobygi.model;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -18,7 +19,10 @@ import java.math.BigDecimal;
 
 // Representa un producto agregado al carrito de compras.
 @Entity
-@Table(name = "items_carrito")
+@Table(name = "items_carrito", indexes = {
+        @Index(name = "idx_items_carrito", columnList = "carrito_id"),
+        @Index(name = "idx_items_producto", columnList = "producto_id")
+})
 @Check(constraints = "cantidad > 0 AND subtotal >= 0")
 @Getter
 @Setter

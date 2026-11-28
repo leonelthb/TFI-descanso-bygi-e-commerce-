@@ -12,7 +12,10 @@ import java.util.Set;
 // Representa un producto del catálogo de Descanso by Gi.
 // Conserva igualdad por identidad de objeto para no depender de campos mutables.
 @Entity
-@Table(name = "productos")
+@Table(name = "productos", indexes = {
+        @Index(name = "idx_productos_marca", columnList = "marca_id"),
+        @Index(name = "idx_productos_categoria", columnList = "categoria_id")
+})
 @Check(constraints = "precio >= 0 AND stock >= 0")
 @Getter
 @Setter

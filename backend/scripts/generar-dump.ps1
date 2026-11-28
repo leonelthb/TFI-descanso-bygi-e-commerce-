@@ -75,6 +75,32 @@ try {
     $sql = [IO.File]::ReadAllText($dumpPath)
     $sql = $sql.Replace('CREATE SCHEMA public;', 'CREATE SCHEMA IF NOT EXISTS public;')
     $sql = [regex]::Replace($sql, '(?m)^ALTER TABLE ONLY public\.[^\r\n]+ SET \(pg_attver=\d+\);\r?\n', '')
+    # Incluye los índices del modelo incluso si se genera desde una base anterior a su despliegue.
+    $indices = @(
+        'CREATE INDEX IF NOT EXISTS idx_productos_marca ON public.productos USING btree (marca_id);'
+        'CREATE INDEX IF NOT EXISTS idx_productos_categoria ON public.productos USING btree (categoria_id);'
+        'CREATE INDEX IF NOT EXISTS idx_imagenes_producto ON public.imagenes USING btree (producto_id);'
+        'CREATE INDEX IF NOT EXISTS idx_carritos_usuario ON public.carritos USING btree (usuario_id);'
+        'CREATE INDEX IF NOT EXISTS idx_items_carrito ON public.items_carrito USING btree (carrito_id);'
+        'CREATE INDEX IF NOT EXISTS idx_items_producto ON public.items_carrito USING btree (producto_id);'
+        'CREATE INDEX IF NOT EXISTS idx_pedidos_usuario ON public.pedidos USING btree (usuario_id);'
+        'CREATE INDEX IF NOT EXISTS idx_detalles_pedido ON public.detalles_pedido USING btree (pedido_id);'
+        'CREATE INDEX IF NOT EXISTS idx_detalles_producto ON public.detalles_pedido USING btree (producto_id);'
+    )
+    $marcaFinDump = '-- PostgreSQL database dump complete'
+    $posicionFinDump = $sql.IndexOf($marcaFinDump, [StringComparison]::Ordinal)
+    if ($posicionFinDump -lt 0) {
+        throw 'No se encontró el marcador final del dump para incorporar los índices.'
+    }
+    foreach ($indice in $indices) {
+        $nombreIndice = [regex]::Match($indice, '^CREATE INDEX IF NOT EXISTS ([a-z0-9_]+)').Groups[1].Value
+        $patronExistente = '(?m)^CREATE INDEX(?: IF NOT EXISTS)? ' + [regex]::Escape($nombreIndice) + '\b'
+        if (-not [regex]::IsMatch($sql, $patronExistente)) {
+            $bloque = $indice + [Environment]::NewLine + [Environment]::NewLine
+            $sql = $sql.Insert($posicionFinDump, $bloque)
+            $posicionFinDump += $bloque.Length
+        }
+    }
     [IO.File]::WriteAllText($dumpPath, $sql)
 
     Write-Host "Dump creado correctamente ($([math]::Round($dumpFile.Length / 1MB, 2)) MB)."

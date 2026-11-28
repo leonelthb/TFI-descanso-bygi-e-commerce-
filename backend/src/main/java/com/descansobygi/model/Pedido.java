@@ -16,7 +16,9 @@ import java.util.Set;
 
 // Representa un pedido realizado por un usuario.
 @Entity
-@Table(name = "pedidos")
+@Table(name = "pedidos", indexes = {
+        @Index(name = "idx_pedidos_usuario", columnList = "usuario_id")
+})
 @Check(constraints = "total >= 0")
 @Getter
 @Setter

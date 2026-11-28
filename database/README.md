@@ -1,6 +1,6 @@
 # Dump PostgreSQL para la entrega
 
-El dump se genera con `pg_dump` e incluye el esquema completo y los datos del catálogo. Las tablas `usuarios`, `carritos`, `items_carrito`, `pedidos` y `detalles_pedido` aparecen en el esquema pero se exportan sin filas para no compartir cuentas, información personal ni pedidos reales.
+El dump se genera con `pg_dump` e incluye el esquema completo, los nueve índices declarados en las entidades y los datos del catálogo. Las tablas `usuarios`, `carritos`, `items_carrito`, `pedidos` y `detalles_pedido` aparecen en el esquema pero se exportan sin filas para no compartir cuentas, información personal ni pedidos reales.
 
 ## Generarlo en Windows PowerShell
 

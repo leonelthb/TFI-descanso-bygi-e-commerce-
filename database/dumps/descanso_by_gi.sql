@@ -553,6 +553,16 @@ ALTER TABLE ONLY public.items_carrito
 
 
 --
+CREATE INDEX IF NOT EXISTS idx_productos_marca ON public.productos USING btree (marca_id);
+CREATE INDEX IF NOT EXISTS idx_productos_categoria ON public.productos USING btree (categoria_id);
+CREATE INDEX IF NOT EXISTS idx_imagenes_producto ON public.imagenes USING btree (producto_id);
+CREATE INDEX IF NOT EXISTS idx_carritos_usuario ON public.carritos USING btree (usuario_id);
+CREATE INDEX IF NOT EXISTS idx_items_carrito ON public.items_carrito USING btree (carrito_id);
+CREATE INDEX IF NOT EXISTS idx_items_producto ON public.items_carrito USING btree (producto_id);
+CREATE INDEX IF NOT EXISTS idx_pedidos_usuario ON public.pedidos USING btree (usuario_id);
+CREATE INDEX IF NOT EXISTS idx_detalles_pedido ON public.detalles_pedido USING btree (pedido_id);
+CREATE INDEX IF NOT EXISTS idx_detalles_producto ON public.detalles_pedido USING btree (producto_id);
+
 -- PostgreSQL database dump complete
 --
 

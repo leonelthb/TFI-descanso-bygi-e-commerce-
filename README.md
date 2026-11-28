@@ -266,7 +266,7 @@ En Windows PowerShell, usá `Copy-Item .env.example .env` en lugar de `cp`.
 
 ### Base de datos
 
-Para reconstruir la base sin acceso a Supabase, usá el [dump incluido](./database/dumps/descanso_by_gi.sql) y seguí las [instrucciones de restauración](./database/README.md#restaurar-el-dump-entregado). El archivo incluye el esquema y tres productos ficticios de demostración.
+Para reconstruir la base sin acceso a Supabase, usá el [dump incluido](./database/dumps/descanso_by_gi.sql) y seguí las [instrucciones de restauración](./database/README.md#restaurar-el-dump-entregado). El archivo incluye el esquema, los nueve índices definidos para las relaciones y tres productos ficticios de demostración.
 
 Creá una base PostgreSQL vacía llamada `descanso_by_gi` (o usá el nombre que definas en `DB_URL`). El backend crea las tablas de las entidades al iniciarse. El repositorio no incluye archivos `schema.sql` ni `data.sql`; para agregar los `CHECK` del diccionario a una base que ya tenía las tablas, ejecutá una vez `backend/sql/restricciones-integridad.sql`.
 

@@ -251,7 +251,7 @@ Los indices definidos en la base de datos son:
 | idx_detalles_pedido | detalles_pedido | pedido_id |
 | idx_detalles_producto | detalles_pedido | producto_id |
 
-Estos indices permiten optimizar principalmente las consultas que utilizan claves foraneas para relacionar los registros.
+Los nueve índices se declaran en las entidades JPA y se incluyen en el dump entregado. PostgreSQL no crea automáticamente índices en las columnas que referencian claves foráneas; por eso se especifican en el modelo.
 
 ---
 

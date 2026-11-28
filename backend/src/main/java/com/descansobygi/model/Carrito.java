@@ -14,7 +14,9 @@ import java.util.Set;
 
 // Representa el carrito de compras de un usuario.
 @Entity
-@Table(name = "carritos")
+@Table(name = "carritos", indexes = {
+        @Index(name = "idx_carritos_usuario", columnList = "usuario_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor
