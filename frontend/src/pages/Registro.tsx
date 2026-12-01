@@ -1,5 +1,6 @@
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { registrarUsuario } from '../services/usuarioService'
 import type { UsuarioRequest } from '../types/usuario'
 import axios from 'axios'
@@ -18,6 +19,14 @@ function Registro() {
     const [cargando, setCargando] = useState(false)
     const [mensaje, setMensaje] = useState('')
     const [error, setError] = useState('')
+    const navigate = useNavigate()
+
+    // Después de un registro exitoso, esperamos 1,5 segundos para que se lea el mensaje y vamos al login.
+    useEffect(() => {
+        if (!mensaje) return
+        const temporizador = setTimeout(() => navigate('/login'), 1500)
+        return () => clearTimeout(temporizador)
+    }, [mensaje, navigate])
 
     // Actualiza cada campo del formulario.
     const manejarCambio = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,7 +57,7 @@ function Registro() {
 
             const usuario = await registrarUsuario(datos)
 
-            setMensaje(`¡Bienvenido/a, ${usuario.nombre}! Tu cuenta fue creada correctamente.`)
+            setMensaje(`¡Bienvenido/a, ${usuario.nombre}! Tu cuenta fue creada correctamente. Te llevamos al inicio de sesión...`)
 
             // Limpiamos el formulario después del registro exitoso.
             setFormulario({

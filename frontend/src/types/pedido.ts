@@ -20,4 +20,6 @@ export interface Pedido {
     fechaAlta: string
     cancelado: boolean
     detalles: DetallePedido[]
+    // Indicador de pago que marca el administrador. Hoy el backend no lo envía: si falta, se trata como false.
+    pagado?: boolean
 }

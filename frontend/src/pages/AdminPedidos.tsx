@@ -46,11 +46,26 @@ function AdminPedidos() {
                 {error && <p role="alert" className="mt-4 text-red-700">{error}</p>}
                 <ul className="mt-6 space-y-4">{pedidos.map((pedido) => (
                     <li key={pedido.id} className="rounded-xl bg-white p-5 shadow">
-                        <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-bold">Pedido #{pedido.id} {pedido.cancelado && <span className="text-sm font-medium text-red-700">(cancelado)</span>}</h2><p className="text-sm text-brand-700">Usuario #{pedido.usuarioId} · {new Date(pedido.fechaAlta).toLocaleString('es-AR')} · {pedido.formaDePago}</p></div><strong>{precio(pedido.total)}</strong></div>
+                        <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-bold">Pedido #{pedido.id} {pedido.cancelado && <span className="text-sm font-medium text-red-700">(cancelado)</span>} {pedido.pagado === true && <span className="ml-1 rounded-full bg-brand-300 px-2 py-0.5 text-xs font-semibold text-brand-950">Pagado</span>}</h2><p className="text-sm text-brand-700">Usuario #{pedido.usuarioId} · {new Date(pedido.fechaAlta).toLocaleString('es-AR')} · {pedido.formaDePago}</p></div><strong>{precio(pedido.total)}</strong></div>
                         <ul className="mt-3 list-inside list-disc text-sm text-brand-800">{pedido.detalles.map((detalle) => <li key={detalle.id}>{detalle.productoNombre} × {detalle.cantidad}</li>)}</ul>
                         {!pedido.cancelado && (
                             <div className="mt-4 flex flex-wrap gap-3">
                                 <button type="button" onClick={() => setPedidoACoordinar(pedido)} className="rounded bg-brand-800 px-4 py-2 font-semibold text-white transition hover:bg-brand-700">Coordinar pago</button>
+                                {/* Sin endpoint todavía: el botón queda deshabilitado y no se simula el cambio (ver pedidoService.ts). */}
+                                <span className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        disabled
+                                        title={pedido.pagado === true ? 'El pedido ya está pagado' : 'Pendiente de backend: todavía no se puede guardar el pago'}
+                                        aria-describedby={`pagado-aviso-${pedido.id}`}
+                                        className="cursor-not-allowed rounded bg-brand-100 px-4 py-2 font-semibold text-brand-950 opacity-60"
+                                    >
+                                        Marcar como pagado
+                                    </button>
+                                    <span id={`pagado-aviso-${pedido.id}`} className="text-xs text-brand-700">
+                                        {pedido.pagado === true ? 'Ya está pagado' : 'Pendiente de backend'}
+                                    </span>
+                                </span>
                                 <button type="button" onClick={() => void cancelar(pedido)} className="rounded bg-red-100 px-4 py-2 font-semibold text-red-800">Cancelar pedido</button>
                             </div>
                         )}
