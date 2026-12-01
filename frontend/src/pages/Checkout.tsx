@@ -19,8 +19,9 @@ type CelularNormalizado = { valor: string; error: '' } | { valor: ''; error: str
 
 const rechazarCelular = (mensaje: string): CelularNormalizado => ({ valor: '', error: mensaje })
 
-// Convierte lo que escribió el cliente al formato guardado: "+54" seguido de 10 u 11 dígitos (ej.: +543541607055).
-// Pasos: quita espacios, guiones, paréntesis y "+"; quita un 0 inicial; quita el 15 que sigue al código de área.
+// Convierte lo que escribió el cliente al formato guardado: "+54" seguido de 10 u 11 dígitos, sin el 9 móvil
+// (ej.: +543541607055). Pasos: quita espacios, guiones y paréntesis; quita un 0 inicial; quita el 15 que sigue
+// al código de área. El 9 solo se agrega al armar el enlace de WhatsApp en el panel de administración.
 const normalizarCelular = (entrada: string): CelularNormalizado => {
     const texto = entrada.trim()
     if (!texto) return rechazarCelular('Ingresá tu número de celular para que podamos coordinar el pago.')
@@ -45,6 +46,9 @@ const normalizarCelular = (entrada: string): CelularNormalizado => {
     }
 
     if (digitos.startsWith('54') && digitos.length > 11) return rechazarCelular('No escribas el 54: el prefijo +54 ya está incluido.')
+    // Los códigos de área argentinos no empiezan con 9 ni con 0: si aparecen, el cliente escribió el 9 móvil o un 0 de más.
+    if (digitos.startsWith('9')) return rechazarCelular('No escribas el 9 de celular: escribí solo el código de área y el número. Ejemplo: 3541 607055.')
+    if (digitos.startsWith('0')) return rechazarCelular('Escribí el código de área sin 0. Ejemplo: 3541 607055.')
     if (digitos.length < 10 || digitos.length > 11) return rechazarCelular('El número debe tener 10 u 11 dígitos sin contar el +54: código de área sin 0 y número sin 15. Ejemplo: 3541 607055.')
     return { valor: `+54${digitos}`, error: '' }
 }

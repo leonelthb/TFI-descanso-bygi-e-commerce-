@@ -132,13 +132,13 @@ Un pedido podra ser cancelado antes de finalizar la operacion de compra. Si la c
 
 Para confirmar un pedido, el usuario debera tener un celular cargado. Si no lo tiene, el checkout lo solicita antes de confirmar y lo guarda en su cuenta. Si el usuario ya tiene celular, no se vuelve a solicitar.
 
-El campo tiene el prefijo fijo +54 (Argentina) y el cliente escribe solo el codigo de area y el numero. Antes de guardarlo, el sistema:
+El campo muestra el prefijo fijo +54 (Argentina), que no se puede editar. El cliente escribe solo el codigo de area y el numero (por ejemplo, `3541 607055`), nunca el codigo de pais ni el 9 de celular. Antes de guardarlo, el sistema:
 
-1. Quita espacios, guiones, parentesis y el signo +.
+1. Quita espacios, guiones y parentesis.
 2. Quita el 0 inicial, si lo tiene.
 3. Quita el 15 que sigue al codigo de area, si se puede identificar sin ambiguedad. Si no se puede, le pide al cliente que lo escriba sin el 15 o separando el codigo de area.
 
-El resultado debe tener 10 u 11 digitos, sin contar el 54. Se guarda como `+54` seguido solo de digitos, por ejemplo `+543541607055`.
+El resultado debe tener solo digitos, entre 10 y 11 sin contar el 54. Se guarda como `+54` seguido solo de digitos y **sin el 9 de celular**, por ejemplo `+543541607055`. Si el cliente escribe el 54 o el 9, el sistema le pide que no los incluya.
 
 Actualmente esta regla se valida en la interfaz web del checkout. La API todavia no rechaza pedidos de usuarios sin celular, y el registro y el perfil no aplican este formato.
 
@@ -146,6 +146,6 @@ Actualmente esta regla se valida en la interfaz web del checkout. La API todavia
 
 El pago no se realiza dentro del sistema. El administrador coordina el pago con el cliente por WhatsApp desde la gestion de pedidos, mediante un enlace `wa.me` con un mensaje prearmado que incluye el numero de pedido, el total y la forma de pago. No se utiliza ninguna integracion con la API de WhatsApp.
 
-Para el enlace se usan solo los digitos del celular guardado, con el codigo de pais 54 (por ejemplo, `wa.me/543541607055`). Si el numero no incluye el 9 de celular, el administrador puede probar tambien la variante con el 9 (por ejemplo, `wa.me/5493541607055`); el dato guardado no se modifica.
+El enlace se arma siempre con el formato movil argentino: `549` + codigo de area + numero. Por ejemplo, el celular guardado `+543541607055` genera `wa.me/5493541607055`. El 9 solo se agrega al armar el enlace; el dato guardado no se modifica.
 
-Si el cliente no tiene celular, o el celular no empieza con 54 o no tiene 10 u 11 digitos despues del 54, el sistema no genera el enlace y le muestra al administrador el aviso "Revisar celular del cliente en Gestión de usuarios".
+Si el cliente no tiene celular, o el celular no empieza con 54, no tiene 10 u 11 digitos despues del 54, o ya trae un 0 o un 9 despues del 54, el sistema no genera el enlace y le muestra al administrador el aviso "Revisar celular del cliente en Gestión de usuarios".
