@@ -12,17 +12,22 @@ const etiquetasFormaDePago: Record<FormaDePago, string> = {
 
 type CelularNormalizado = { numero: string; aviso: '' } | { numero: null; aviso: string }
 
-// wa.me necesita el número internacional solo con dígitos. Si el dato guardado es dudoso, avisamos en vez de adivinar.
+const avisoCelularInvalido = 'Revisar celular del cliente en Gestión de usuarios.'
+
+// wa.me necesita solo dígitos con el código de país 54. El checkout guarda "+54" + 10 u 11 dígitos;
+// si el dato no respeta ese formato, avisamos en vez de adivinar.
 const normalizarCelular = (celular: string | null | undefined): CelularNormalizado => {
     const valor = celular?.trim() ?? ''
-    if (!valor) return { numero: null, aviso: 'El cliente no tiene un celular cargado. Pedile el dato por otro medio o cargalo en Gestión de usuarios.' }
-    const digitos = valor.replace(/[\s+-]/g, '')
-    if (!/^\d+$/.test(digitos)) return { numero: null, aviso: `El celular registrado (${valor}) tiene caracteres no válidos. Corregilo en Gestión de usuarios.` }
-    if (digitos.startsWith('0')) return { numero: null, aviso: `El celular registrado (${valor}) empieza con 0. Cargalo con código de país y sin 0 (por ejemplo, 54 9 11 2345 6789) en Gestión de usuarios.` }
-    // Un número internacional tiene al menos 11 dígitos (código de país + número nacional).
-    if (digitos.length < 11 || digitos.length > 15) return { numero: null, aviso: `El celular registrado (${valor}) no parece incluir el código de país. Verificalo con el cliente y corregilo en Gestión de usuarios.` }
+    if (!valor) return { numero: null, aviso: 'El cliente no tiene un celular cargado. Pedile el dato por otro medio y cargalo en Gestión de usuarios.' }
+    const digitos = valor.replace(/[\s\-()+]/g, '')
+    if (!/^54\d{10,11}$/.test(digitos)) return { numero: null, aviso: `${avisoCelularInvalido} El dato guardado (${valor}) no tiene el formato +54 seguido de 10 u 11 dígitos.` }
     return { numero: digitos, aviso: '' }
 }
+
+// Para celulares argentinos WhatsApp suele usar 549 + código de área + número. Se ofrece como alternativa
+// cuando el número guardado no tiene el 9, sin modificar el dato guardado.
+const varianteConNueve = (numero: string): string | null =>
+    numero.length === 12 ? `549${numero.slice(2)}` : null
 
 interface Props {
     pedido: Pedido
@@ -52,7 +57,8 @@ function ModalCoordinarPago({ pedido, cliente, errorClientes, onCerrar }: Props)
     const formaDePago = etiquetasFormaDePago[pedido.formaDePago] ?? pedido.formaDePago
     const saludo = cliente ? `Hola ${cliente.nombre}` : 'Hola'
     const mensaje = `${saludo}, te escribimos de Descanso by Gi por tu pedido #${pedido.id}. Total: ${precio(pedido.total)}. Forma de pago: ${formaDePago}. ¿Coordinamos el pago?`
-    const enlaceWhatsApp = numero ? `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}` : ''
+    const armarEnlace = (destino: string) => `https://wa.me/${destino}?text=${encodeURIComponent(mensaje)}`
+    const numeroConNueve = numero ? varianteConNueve(numero) : null
 
     return (
         <dialog
@@ -81,12 +87,22 @@ function ModalCoordinarPago({ pedido, cliente, errorClientes, onCerrar }: Props)
 
             {aviso && <p role="alert" className="mt-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">{aviso}</p>}
 
+            {numeroConNueve && (
+                <p className="mt-4 text-sm text-brand-700">
+                    Si el enlace no abre el chat correcto, probá la variante con el 9 de celular:{' '}
+                    <a href={armarEnlace(numeroConNueve)} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-800 underline">
+                        Abrir WhatsApp con +{numeroConNueve}
+                    </a>
+                    . El celular guardado no se modifica.
+                </p>
+            )}
+
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
                 <button type="button" onClick={cerrar} className="rounded-lg bg-brand-100 px-5 py-3 font-semibold text-brand-950 transition hover:bg-brand-300">
                     Cerrar
                 </button>
                 {numero ? (
-                    <a href={enlaceWhatsApp} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-brand-800 px-5 py-3 text-center font-semibold text-white transition hover:bg-brand-700">
+                    <a href={armarEnlace(numero)} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-brand-800 px-5 py-3 text-center font-semibold text-white transition hover:bg-brand-700">
                         Abrir WhatsApp
                     </a>
                 ) : (

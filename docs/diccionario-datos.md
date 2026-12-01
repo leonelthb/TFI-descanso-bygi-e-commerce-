@@ -25,7 +25,7 @@ Los registros utilizan eliminacion logica mediante el campo `eliminado`, excepto
 | apellido | VARCHAR(100) | NOT NULL | Apellido del usuario |
 | mail | VARCHAR(150) | NOT NULL, UNIQUE | Correo electronico unico del usuario |
 | contrasena | VARCHAR(255) | NOT NULL | Contrasena del usuario |
-| celular | VARCHAR(30) | | Numero de celular. Opcional en el registro; obligatorio para confirmar un pedido (se solicita en el checkout si falta). Se usa para coordinar el pago por WhatsApp |
+| celular | VARCHAR(30) | | Numero de celular. Opcional en el registro; obligatorio para confirmar un pedido (se solicita en el checkout si falta). El checkout lo guarda como `+54` seguido de 10 u 11 digitos, sin 0 ni 15 (ej.: `+543541607055`). Se usa para coordinar el pago por WhatsApp |
 | rol | VARCHAR(20) | NOT NULL, CHECK | Rol asignado al usuario |
 
 Valores permitidos para `rol`:

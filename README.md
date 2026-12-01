@@ -46,7 +46,7 @@ Este proyecto construye una plataforma web que resuelve esos problemas, permitie
 - 🛒 Catálogo público con categorías, búsqueda y detalle de producto
 - 👤 Registro, login y cuenta de cliente (el celular es opcional al registrarse)
 - 🧺 Carrito de compras persistente
-- ✅ Confirmación de pedido: el celular es obligatorio para confirmar y se pide en el checkout si la cuenta no lo tiene
+- ✅ Confirmación de pedido: el celular es obligatorio para confirmar y se pide en el checkout si la cuenta no lo tiene. Se guarda con el formato `+54` seguido solo de dígitos (ej.: `+543541607055`)
 - 💬 Coordinación del pago por WhatsApp desde el panel administrativo, con un enlace `wa.me` y un mensaje prearmado (sin integración con la API de WhatsApp)
 - ⚙️ Panel administrativo para gestión de pedidos y stock
 

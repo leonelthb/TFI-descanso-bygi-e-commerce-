@@ -39,7 +39,7 @@ El sistema debera permitir modificar la cantidad de productos agregados al carri
 El sistema debera permitir eliminar productos del carrito.
 
 ### RF13 — Realizar pedido
-El sistema debera permitir al usuario confirmar los productos de su carrito y generar un pedido. Para confirmar, el usuario debera tener un celular cargado; si no lo tiene, el sistema lo solicitara antes de confirmar el pedido (ver RN30).
+El sistema debera permitir al usuario confirmar los productos de su carrito y generar un pedido. Para confirmar, el usuario debera tener un celular cargado; si no lo tiene, el sistema lo solicitara antes de confirmar el pedido y lo guardara con el formato `+54` seguido solo de digitos (ver RN30).
 
 ### RF14 — Consulta de pedidos
 El sistema debera permitir al usuario consultar el historial de sus pedidos.

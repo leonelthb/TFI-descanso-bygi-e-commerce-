@@ -15,14 +15,38 @@ const formatearPrecio = (valor: number) =>
         maximumFractionDigits: 2,
     }).format(valor)
 
-// Acepta dígitos con espacios, guiones y un + inicial; exige entre 10 y 15 dígitos. Devuelve el error o ''.
-const validarCelular = (valor: string): string => {
-    const limpio = valor.trim()
-    if (!limpio) return 'Ingresá tu número de celular para que podamos coordinar el pago.'
-    if (!/^\+?[\d\s-]+$/.test(limpio)) return 'El celular solo puede tener números, espacios, guiones y un + al inicio.'
-    const cantidadDigitos = limpio.replace(/\D/g, '').length
-    if (cantidadDigitos < 10 || cantidadDigitos > 15) return 'El celular debe tener entre 10 y 15 dígitos.'
-    return ''
+type CelularNormalizado = { valor: string; error: '' } | { valor: ''; error: string }
+
+const rechazarCelular = (mensaje: string): CelularNormalizado => ({ valor: '', error: mensaje })
+
+// Convierte lo que escribió el cliente al formato guardado: "+54" seguido de 10 u 11 dígitos (ej.: +543541607055).
+// Pasos: quita espacios, guiones, paréntesis y "+"; quita un 0 inicial; quita el 15 que sigue al código de área.
+const normalizarCelular = (entrada: string): CelularNormalizado => {
+    const texto = entrada.trim()
+    if (!texto) return rechazarCelular('Ingresá tu número de celular para que podamos coordinar el pago.')
+    if (/[^\d\s\-()+]/.test(texto)) return rechazarCelular('El celular solo puede tener números, espacios, guiones y paréntesis.')
+
+    // Grupos tal como los separó el cliente, ej.: "(03541) 15-607055" → ["03541", "15", "607055"].
+    const grupos = texto.split(/[\s\-()+]+/).filter(Boolean)
+    if (grupos.length === 0) return rechazarCelular('Ingresá tu número de celular para que podamos coordinar el pago.')
+    grupos[0] = grupos[0].replace(/^0/, '')
+
+    // Si el 15 vino como grupo propio después del código de área, se quita ese grupo.
+    const posicion15 = grupos.findIndex((grupo, indice) => indice > 0 && grupo === '15' && grupos[0] !== '')
+    if (posicion15 > 0) grupos.splice(posicion15, 1)
+    let digitos = grupos.join('')
+
+    // Sin separadores, un número con 15 tiene 12 dígitos. Los códigos de área tienen 2, 3 o 4 dígitos:
+    // solo quitamos el 15 si aparece en una única posición posible.
+    if (posicion15 < 0 && digitos.length === 12) {
+        const candidatos = [2, 3, 4].filter((largoArea) => digitos.slice(largoArea, largoArea + 2) === '15')
+        if (candidatos.length > 1) return rechazarCelular('No pudimos identificar dónde está el 15. Escribí el número sin el 15, o separando el código de área (por ejemplo: 3541 15 607055).')
+        if (candidatos.length === 1) digitos = digitos.slice(0, candidatos[0]) + digitos.slice(candidatos[0] + 2)
+    }
+
+    if (digitos.startsWith('54') && digitos.length > 11) return rechazarCelular('No escribas el 54: el prefijo +54 ya está incluido.')
+    if (digitos.length < 10 || digitos.length > 11) return rechazarCelular('El número debe tener 10 u 11 dígitos sin contar el +54: código de área sin 0 y número sin 15. Ejemplo: 3541 607055.')
+    return { valor: `+54${digitos}`, error: '' }
 }
 
 function Checkout() {
@@ -53,17 +77,17 @@ function Checkout() {
     const confirmar = async (event: FormEvent) => {
         event.preventDefault()
         setError('')
+        const celularNormalizado = normalizarCelular(celular)
         if (necesitaCelular) {
-            const mensajeError = validarCelular(celular)
-            setErrorCelular(mensajeError)
-            if (mensajeError) return
+            setErrorCelular(celularNormalizado.error)
+            if (celularNormalizado.error) return
         }
         setEnviando(true)
         try {
             // El celular se guarda antes de crear el pedido para que el administrador pueda contactar al cliente.
             if (necesitaCelular) {
                 try {
-                    const perfil = await actualizarMiPerfil({ celular: celular.trim() })
+                    const perfil = await actualizarMiPerfil({ celular: celularNormalizado.valor })
                     setCelularGuardado(perfil.celular)
                 } catch {
                     setError('No pudimos guardar tu celular. Revisá el número y volvé a intentar.')
@@ -128,22 +152,26 @@ function Checkout() {
                                     Celular <span className="font-normal text-brand-700">(obligatorio)</span>
                                 </label>
                                 <p id="celular-ayuda" className="mt-1 text-sm text-brand-700">
-                                    Lo usamos para coordinar el pago por WhatsApp. Incluí el código de país y de área, sin 0 ni 15. Ejemplo: +54 9 11 2345 6789.
+                                    Lo usamos para coordinar el pago por WhatsApp. Escribí el código de área y el número; el +54 ya está incluido. Ejemplo: 3541 607055.
                                 </p>
-                                <input
-                                    id="celular"
-                                    name="celular"
-                                    type="tel"
-                                    inputMode="tel"
-                                    autoComplete="tel"
-                                    maxLength={30}
-                                    required
-                                    value={celular}
-                                    onChange={(event) => { setCelular(event.target.value); setErrorCelular('') }}
-                                    aria-invalid={errorCelular ? true : undefined}
-                                    aria-describedby={errorCelular ? 'celular-ayuda celular-error' : 'celular-ayuda'}
-                                    className="mt-2 block w-full rounded-lg border border-brand-300 bg-white px-4 py-3"
-                                />
+                                <div className="mt-2 flex rounded-lg border border-brand-300 bg-white focus-within:ring-2 focus-within:ring-brand-700">
+                                    <span className="flex items-center rounded-l-lg bg-brand-100 px-4 font-semibold text-brand-950" aria-hidden="true">+54</span>
+                                    <input
+                                        id="celular"
+                                        name="celular"
+                                        type="tel"
+                                        inputMode="tel"
+                                        autoComplete="tel-national"
+                                        maxLength={30}
+                                        required
+                                        placeholder="3541 607055"
+                                        value={celular}
+                                        onChange={(event) => { setCelular(event.target.value); setErrorCelular('') }}
+                                        aria-invalid={errorCelular ? true : undefined}
+                                        aria-describedby={errorCelular ? 'celular-ayuda celular-error' : 'celular-ayuda'}
+                                        className="block w-full rounded-r-lg px-4 py-3 outline-none"
+                                    />
+                                </div>
                                 {errorCelular && <p id="celular-error" role="alert" className="mt-2 text-sm text-red-700">{errorCelular}</p>}
                             </div>
                         )}
