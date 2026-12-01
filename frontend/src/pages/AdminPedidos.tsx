@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Encabezado from '../components/Encabezado'
 import PiePagina from '../components/PiePagina'
+import ModalCoordinarPago from '../components/ModalCoordinarPago'
 import { adminService } from '../services/adminService'
 import type { Pedido } from '../types/pedido'
+import type { UsuarioResponse } from '../types/usuario'
 
 const precio = (valor: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(valor)
 
@@ -11,6 +13,10 @@ const precio = (valor: number) => new Intl.NumberFormat('es-AR', { style: 'curre
 function AdminPedidos() {
     const [pedidos, setPedidos] = useState<Pedido[]>([])
     const [error, setError] = useState('')
+    // El pedido no trae el celular: lo buscamos en la lista de usuarios (endpoint de administrador).
+    const [clientes, setClientes] = useState<Map<number, UsuarioResponse>>(new Map())
+    const [errorClientes, setErrorClientes] = useState(false)
+    const [pedidoACoordinar, setPedidoACoordinar] = useState<Pedido | null>(null)
     const cargar = async () => {
         try { setPedidos(await adminService.pedidos()) }
         catch { setError('No se pudieron cargar los pedidos. Verificá que tu cuenta tenga rol ADMINISTRADOR.') }
@@ -19,6 +25,9 @@ function AdminPedidos() {
         let vigente = true
         adminService.pedidos().then((lista) => { if (vigente) setPedidos(lista) })
             .catch(() => { if (vigente) setError('No se pudieron cargar los pedidos. Verificá que tu cuenta tenga rol ADMINISTRADOR.') })
+        // Se carga aparte para que un fallo acá no oculte la lista de pedidos.
+        adminService.usuarios().then((lista) => { if (vigente) setClientes(new Map(lista.map((usuario) => [usuario.id, usuario]))) })
+            .catch(() => { if (vigente) setErrorClientes(true) })
         return () => { vigente = false }
     }, [])
 
@@ -39,10 +48,23 @@ function AdminPedidos() {
                     <li key={pedido.id} className="rounded-xl bg-white p-5 shadow">
                         <div className="flex flex-wrap justify-between gap-3"><div><h2 className="font-bold">Pedido #{pedido.id} {pedido.cancelado && <span className="text-sm font-medium text-red-700">(cancelado)</span>}</h2><p className="text-sm text-brand-700">Usuario #{pedido.usuarioId} · {new Date(pedido.fechaAlta).toLocaleString('es-AR')} · {pedido.formaDePago}</p></div><strong>{precio(pedido.total)}</strong></div>
                         <ul className="mt-3 list-inside list-disc text-sm text-brand-800">{pedido.detalles.map((detalle) => <li key={detalle.id}>{detalle.productoNombre} × {detalle.cantidad}</li>)}</ul>
-                        {!pedido.cancelado && <button onClick={() => void cancelar(pedido)} className="mt-4 rounded bg-red-100 px-4 py-2 font-semibold text-red-800">Cancelar pedido</button>}
+                        {!pedido.cancelado && (
+                            <div className="mt-4 flex flex-wrap gap-3">
+                                <button type="button" onClick={() => setPedidoACoordinar(pedido)} className="rounded bg-brand-800 px-4 py-2 font-semibold text-white transition hover:bg-brand-700">Coordinar pago</button>
+                                <button type="button" onClick={() => void cancelar(pedido)} className="rounded bg-red-100 px-4 py-2 font-semibold text-red-800">Cancelar pedido</button>
+                            </div>
+                        )}
                     </li>
                 ))}</ul>
             </section>
+            {pedidoACoordinar && (
+                <ModalCoordinarPago
+                    pedido={pedidoACoordinar}
+                    cliente={clientes.get(pedidoACoordinar.usuarioId)}
+                    errorClientes={errorClientes}
+                    onCerrar={() => setPedidoACoordinar(null)}
+                />
+            )}
             <PiePagina />
         </main>
     )

@@ -3,7 +3,7 @@
 ## 1. Requisitos funcionales
 
 ### RF01 — Registro de usuario
-El sistema debera permitir que un usuario se registre proporcionando sus datos personales y credenciales de acceso
+El sistema debera permitir que un usuario se registre proporcionando sus datos personales y credenciales de acceso. El celular es opcional en el registro.
 
 ### RF02 — Inicio de sesion
 El sistema debera permitir que los usuarios registrados inicien sesion mediante sus credenciales
@@ -39,7 +39,7 @@ El sistema debera permitir modificar la cantidad de productos agregados al carri
 El sistema debera permitir eliminar productos del carrito.
 
 ### RF13 — Realizar pedido
-El sistema debera permitir al usuario confirmar los productos de su carrito y generar un pedido.
+El sistema debera permitir al usuario confirmar los productos de su carrito y generar un pedido. Para confirmar, el usuario debera tener un celular cargado; si no lo tiene, el sistema lo solicitara antes de confirmar el pedido (ver RN30).
 
 ### RF14 — Consulta de pedidos
 El sistema debera permitir al usuario consultar el historial de sus pedidos.
@@ -63,7 +63,7 @@ El sistema debera permitir asociar imagenes a los productos y gestionar dichas i
 El sistema debera permitir al administrador consultar y actualizar el stock de los productos.
 
 ### RF21 — Gestion de pedidos
-El sistema debera permitir al administrador consultar y gestionar los pedidos registrados.   
+El sistema debera permitir al administrador consultar y gestionar los pedidos registrados, y coordinar el pago de cada pedido con el cliente por WhatsApp mediante un enlace `wa.me`, sin integracion con la API de WhatsApp (ver RN31).
 
 ### RF22 — Gestion de usuarios
 El sistema debera permitir al administrador consultar y gestionar los usuarios registrados.

@@ -44,9 +44,10 @@ Este proyecto construye una plataforma web que resuelve esos problemas, permitie
 ## ✨ Funcionalidades
 
 - 🛒 Catálogo público con categorías, búsqueda y detalle de producto
-- 👤 Registro, login y cuenta de cliente
+- 👤 Registro, login y cuenta de cliente (el celular es opcional al registrarse)
 - 🧺 Carrito de compras persistente
-- ✅ Confirmación de pedido con coordinación de pago por WhatsApp/transferencia
+- ✅ Confirmación de pedido: el celular es obligatorio para confirmar y se pide en el checkout si la cuenta no lo tiene
+- 💬 Coordinación del pago por WhatsApp desde el panel administrativo, con un enlace `wa.me` y un mensaje prearmado (sin integración con la API de WhatsApp)
 - ⚙️ Panel administrativo para gestión de pedidos y stock
 
 ## 📚 Documentación
@@ -82,7 +83,7 @@ Los diagramas permiten visualizar la estructura de la base de datos y el diseño
 - 🛒 Catálogo público con categorías, búsqueda y detalle de producto
 - 👤 Registro, login y gestión de cuenta
 - 🧺 Carrito de compras persistente
-- ✅ Confirmación de pedido (coordinación de pago por WhatsApp/transferencia)
+- ✅ Confirmación de pedido (coordinación de pago por WhatsApp mediante enlace `wa.me`, sin integración con la API de WhatsApp)
 - ⚙️ Panel administrativo para gestión de productos, stock y órdenes
 - 📱 Diseño responsivo (mobile, desktop)
 
@@ -177,8 +178,8 @@ El sistema se organiza en los siguientes módulos, definidos a partir de los [re
 | 👤 **Usuarios** | Registro, inicio de sesión y gestión de la cuenta (consulta y modificación de datos personales). | RF01 – RF03 |
 | 🛒 **Catálogo** | Consulta de productos, agrupación por categorías, búsqueda, filtros y detalle de producto con imágenes. | RF04 – RF08 |
 | 🧺 **Carrito** | Consulta del carrito, agregar productos con cantidad, modificar cantidades y eliminar productos. | RF09 – RF12 |
-| 📦 **Pedidos** | Confirmación del carrito como pedido y consulta del historial y detalle de pedidos del cliente. | RF13 – RF15 |
-| ⚙️ **Administración** | Gestión de productos, categorías, marcas, imágenes, stock, pedidos y usuarios. Acceso restringido por rol (RNF06). | RF16 – RF22 |
+| 📦 **Pedidos** | Confirmación del carrito como pedido (con celular obligatorio) y consulta del historial y detalle de pedidos del cliente. | RF13 – RF15 |
+| ⚙️ **Administración** | Gestión de productos, categorías, marcas, imágenes, stock, pedidos y usuarios. Desde cada pedido se coordina el pago por WhatsApp con un enlace `wa.me`. Acceso restringido por rol (RNF06). | RF16 – RF22 |
 
 ---
 

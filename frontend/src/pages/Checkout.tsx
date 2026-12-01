@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Encabezado from '../components/Encabezado'
 import PiePagina from '../components/PiePagina'
 import { useCarrito } from '../contexts/useCarrito'
 import { crearPedido } from '../services/pedidoService'
+import { actualizarMiPerfil, obtenerMiPerfil } from '../services/usuarioService'
 import type { FormaDePago } from '../types/pedido'
 
 const formatearPrecio = (valor: number) =>
@@ -14,19 +15,61 @@ const formatearPrecio = (valor: number) =>
         maximumFractionDigits: 2,
     }).format(valor)
 
+// Acepta dígitos con espacios, guiones y un + inicial; exige entre 10 y 15 dígitos. Devuelve el error o ''.
+const validarCelular = (valor: string): string => {
+    const limpio = valor.trim()
+    if (!limpio) return 'Ingresá tu número de celular para que podamos coordinar el pago.'
+    if (!/^\+?[\d\s-]+$/.test(limpio)) return 'El celular solo puede tener números, espacios, guiones y un + al inicio.'
+    const cantidadDigitos = limpio.replace(/\D/g, '').length
+    if (cantidadDigitos < 10 || cantidadDigitos > 15) return 'El celular debe tener entre 10 y 15 dígitos.'
+    return ''
+}
+
 function Checkout() {
     const { carrito, cargando, total, recargar } = useCarrito()
     const navigate = useNavigate()
     const [formaDePago, setFormaDePago] = useState<FormaDePago>('TRANSFERENCIA')
     const [enviando, setEnviando] = useState(false)
     const [error, setError] = useState('')
+    // undefined mientras se consulta el perfil; null o '' si el usuario no tiene celular cargado.
+    const [celularGuardado, setCelularGuardado] = useState<string | null | undefined>(undefined)
+    const [errorPerfil, setErrorPerfil] = useState('')
+    const [celular, setCelular] = useState('')
+    const [errorCelular, setErrorCelular] = useState('')
+
+    // El celular no viaja en la sesión, así que lo consultamos al perfil para saber si hay que pedirlo.
+    useEffect(() => {
+        let vigente = true
+        obtenerMiPerfil()
+            .then((perfil) => { if (vigente) setCelularGuardado(perfil.celular) })
+            .catch(() => { if (vigente) setErrorPerfil('No pudimos verificar tus datos de contacto. Recargá la página para continuar.') })
+        return () => { vigente = false }
+    }, [])
+
+    const cargandoPerfil = celularGuardado === undefined && !errorPerfil
+    const necesitaCelular = celularGuardado !== undefined && !celularGuardado?.trim()
 
     // La API usa el carrito autenticado y recalcula el total y el stock; no confiamos en el total del navegador.
     const confirmar = async (event: FormEvent) => {
         event.preventDefault()
-        setEnviando(true)
         setError('')
+        if (necesitaCelular) {
+            const mensajeError = validarCelular(celular)
+            setErrorCelular(mensajeError)
+            if (mensajeError) return
+        }
+        setEnviando(true)
         try {
+            // El celular se guarda antes de crear el pedido para que el administrador pueda contactar al cliente.
+            if (necesitaCelular) {
+                try {
+                    const perfil = await actualizarMiPerfil({ celular: celular.trim() })
+                    setCelularGuardado(perfil.celular)
+                } catch {
+                    setError('No pudimos guardar tu celular. Revisá el número y volvé a intentar.')
+                    return
+                }
+            }
             const pedido = await crearPedido(formaDePago)
             // La confirmación ya se guardó. Si falla solo la actualización del carrito, igual mostramos el pedido.
             try { await recargar() } catch { /* El pedido ya quedó creado. */ }
@@ -53,7 +96,7 @@ function Checkout() {
                     </div>
                 )}
                 {!cargando && items.length > 0 && (
-                    <form onSubmit={(event) => void confirmar(event)} className="mt-6 space-y-6 rounded-xl bg-white p-6 shadow">
+                    <form noValidate onSubmit={(event) => void confirmar(event)} className="mt-6 space-y-6 rounded-xl bg-white p-6 shadow">
                         <ul className="divide-y divide-brand-100">
                             {items.map((item) => (
                                 <li key={item.id} className="flex justify-between gap-4 py-3">
@@ -77,11 +120,39 @@ function Checkout() {
                             </select>
                         </label>
 
+                        {cargandoPerfil && <p className="text-sm text-brand-700" role="status">Verificando tus datos de contacto...</p>}
+                        {errorPerfil && <p role="alert" className="rounded-lg bg-red-100 p-3 text-red-800">{errorPerfil}</p>}
+                        {necesitaCelular && (
+                            <div>
+                                <label htmlFor="celular" className="block font-semibold text-brand-950">
+                                    Celular <span className="font-normal text-brand-700">(obligatorio)</span>
+                                </label>
+                                <p id="celular-ayuda" className="mt-1 text-sm text-brand-700">
+                                    Lo usamos para coordinar el pago por WhatsApp. Incluí el código de país y de área, sin 0 ni 15. Ejemplo: +54 9 11 2345 6789.
+                                </p>
+                                <input
+                                    id="celular"
+                                    name="celular"
+                                    type="tel"
+                                    inputMode="tel"
+                                    autoComplete="tel"
+                                    maxLength={30}
+                                    required
+                                    value={celular}
+                                    onChange={(event) => { setCelular(event.target.value); setErrorCelular('') }}
+                                    aria-invalid={errorCelular ? true : undefined}
+                                    aria-describedby={errorCelular ? 'celular-ayuda celular-error' : 'celular-ayuda'}
+                                    className="mt-2 block w-full rounded-lg border border-brand-300 bg-white px-4 py-3"
+                                />
+                                {errorCelular && <p id="celular-error" role="alert" className="mt-2 text-sm text-red-700">{errorCelular}</p>}
+                            </div>
+                        )}
+
                         <p className="text-sm text-brand-700">Al confirmar, el sistema vuelve a verificar el stock y registra tu pedido. El pago no se realiza en esta página: contactá a Descanso by Gi por WhatsApp para coordinar el pago elegido y la entrega. Si seleccionaste transferencia, solicitá los datos para realizarla.</p>
                         {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-red-800">{error}</p>}
                         <div className="flex flex-col justify-between gap-3 sm:flex-row">
                             <Link to="/carrito" className="rounded-lg bg-brand-100 px-5 py-3 text-center font-semibold text-brand-950">Volver al carrito</Link>
-                            <button type="submit" disabled={enviando} className="rounded-lg bg-brand-800 px-6 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+                            <button type="submit" disabled={enviando || cargandoPerfil || Boolean(errorPerfil)}className="rounded-lg bg-brand-800 px-6 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
                                 {enviando ? 'Confirmando...' : 'Confirmar pedido'}
                             </button>
                         </div>

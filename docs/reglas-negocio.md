@@ -6,6 +6,8 @@
 
 Cada usuario debera registrarse con un correo electronico unico dentro del sistema.
 
+El celular es opcional al registrarse, pero es obligatorio para confirmar un pedido (ver RN30).
+
 ### RN02 — Roles de usuario
 
 Cada usuario debera tener asignado un rol que determine los permisos disponibles dentro del sistema.
@@ -125,3 +127,15 @@ Una vez confirmado el pedido, los productos incluidos en el carrito utilizado pa
 ### RN29 — Cancelacion del pedido
 
 Un pedido podra ser cancelado antes de finalizar la operacion de compra. Si la cancelacion se produce luego del descuento de stock, el sistema debera reintegrar al stock la cantidad de productos correspondiente.
+
+### RN30 — Celular para confirmar el pedido
+
+Para confirmar un pedido, el usuario debera tener un celular cargado. Si no lo tiene, el checkout lo solicita antes de confirmar y lo guarda en su cuenta. El numero solo puede contener digitos, espacios, guiones y un signo + inicial, y debe tener entre 10 y 15 digitos. Si el usuario ya tiene celular, no se vuelve a solicitar.
+
+Actualmente esta regla se valida en la interfaz web; la API todavia no rechaza pedidos de usuarios sin celular.
+
+### RN31 — Coordinacion del pago
+
+El pago no se realiza dentro del sistema. El administrador coordina el pago con el cliente por WhatsApp desde la gestion de pedidos, mediante un enlace `wa.me` con un mensaje prearmado que incluye el numero de pedido, el total y la forma de pago. No se utiliza ninguna integracion con la API de WhatsApp.
+
+Si el celular del cliente falta, empieza con 0 o no parece incluir el codigo de pais, el sistema no genera el enlace y le avisa al administrador para que corrija el dato.
