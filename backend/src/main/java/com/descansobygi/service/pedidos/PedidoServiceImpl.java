@@ -23,6 +23,9 @@ import java.util.Map;
 
 @Service
 public class PedidoServiceImpl implements IPedidoService{
+    // +54 seguido de 10 u 11 dígitos, sin 0 ni 9 después del 54 (ej.: +543541607055).
+    private static final String FORMATO_CELULAR = "^\\+54[1-8]\\d{9,10}$";
+
     @Autowired
     private PedidoRepository pedidoRepository;
 
@@ -47,6 +50,13 @@ public class PedidoServiceImpl implements IPedidoService{
         // Buscar usuario
         Usuario usuario = usuarioRepository.findByIdAndEliminadoFalse(usuarioId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+
+        // RN30: el administrador necesita un celular válido para coordinar el pago por WhatsApp.
+        // Formato guardado por el checkout: +54 seguido de 10 u 11 dígitos, sin 0 ni 9 al inicio.
+        String celular = usuario.getCelular();
+        if (celular == null || !celular.matches(FORMATO_CELULAR)) {
+            throw new BadRequestException("Cargá un celular válido para confirmar el pedido");
+        }
 
         // Obtener carrito activo
         Carrito carrito = carritoRepository.findByUsuarioIdAndEstadoAndEliminadoFalse(usuarioId, EstadoCarrito.ACTIVO)
@@ -147,6 +157,11 @@ public class PedidoServiceImpl implements IPedidoService{
             throw new BadRequestException("El pedido ya fue cancelado");
         }
 
+        // RN32: un pedido pagado no se puede cancelar.
+        if (pedido.isPagado()) {
+            throw new BadRequestException("No se puede cancelar un pedido pagado");
+        }
+
         // Devolver stock
         for (DetallePedido detalle : pedido.getDetalles()) {
             Producto producto = detalle.getProducto();
@@ -156,6 +171,21 @@ public class PedidoServiceImpl implements IPedidoService{
 
         // Marcar como eliminado
         pedido.setEliminado(true);
+        return PedidoResponseDTO.fromEntidad(pedidoRepository.save(pedido));
+    }
+
+    @Transactional
+    @Override
+    public PedidoResponseDTO marcarComoPagado(Long id) {
+        Pedido pedido = pedidoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
+
+        if (pedido.isEliminado()) {
+            throw new BadRequestException("No se puede marcar como pagado un pedido cancelado");
+        }
+
+        // Si ya estaba pagado no cambia nada: marcarlo dos veces devuelve el mismo resultado.
+        pedido.setPagado(true);
         return PedidoResponseDTO.fromEntidad(pedidoRepository.save(pedido));
     }
 

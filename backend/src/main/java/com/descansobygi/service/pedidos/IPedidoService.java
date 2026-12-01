@@ -21,6 +21,10 @@ public interface IPedidoService {
     @Transactional
     PedidoResponseDTO cancelarPedido(Long id);
 
+    @Transactional
+    // Marca el pedido como pagado después de coordinar el pago. No aplica a pedidos cancelados.
+    PedidoResponseDTO marcarComoPagado(Long id);
+
     @Transactional(readOnly = true)
     List<PedidoResponseDTO> listarTodos();
 }

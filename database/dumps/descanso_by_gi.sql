@@ -217,6 +217,7 @@ CREATE TABLE public.pedidos (
     forma_de_pago character varying(20) NOT NULL,
     total numeric(10,2) NOT NULL,
     usuario_id bigint NOT NULL,
+    pagado boolean DEFAULT false NOT NULL,
     CONSTRAINT pedidos_forma_de_pago_check CHECK (((forma_de_pago)::text = ANY ((ARRAY['EFECTIVO'::character varying, 'TARJETA'::character varying, 'TRANSFERENCIA'::character varying])::text[]))),
     CONSTRAINT pedidos_total_check CHECK ((total >= (0)::numeric))
 );

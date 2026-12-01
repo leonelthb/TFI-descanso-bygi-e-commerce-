@@ -63,7 +63,7 @@ El sistema debera permitir asociar imagenes a los productos y gestionar dichas i
 El sistema debera permitir al administrador consultar y actualizar el stock de los productos.
 
 ### RF21 — Gestion de pedidos
-El sistema debera permitir al administrador consultar y gestionar los pedidos registrados, y coordinar el pago de cada pedido con el cliente por WhatsApp mediante un enlace `wa.me`, sin integracion con la API de WhatsApp (ver RN31).
+El sistema debera permitir al administrador consultar y gestionar los pedidos registrados, y coordinar el pago de cada pedido con el cliente por WhatsApp mediante un enlace `wa.me`, sin integracion con la API de WhatsApp (ver RN31). Una vez coordinado, el administrador podra marcar el pedido como pagado; un pedido pagado no se podra cancelar (ver RN32).
 
 ### RF22 — Gestion de usuarios
 El sistema debera permitir al administrador consultar y gestionar los usuarios registrados.

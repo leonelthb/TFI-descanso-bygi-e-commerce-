@@ -40,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -179,6 +180,56 @@ class PersistenciaPedidoTest {
     }
 
     @Test
+    void noConfirmaPedidoSiElUsuarioNoTieneCelularValido() {
+        Usuario usuario = crearUsuario();
+        usuario.setCelular("11 2345 6789");
+        usuarioRepository.save(usuario);
+        Producto producto = crearProducto(2);
+        Carrito carrito = new Carrito();
+        carrito.setEstado(EstadoCarrito.ACTIVO);
+        carrito.setUsuario(usuario);
+        carritoRepository.save(carrito);
+        carritoService.agregarAlCarrito(usuario.getId(), new ItemCarritoRequestDTO(1, producto.getId()));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThrows(BadRequestException.class, () -> pedidoService.crearPedido(
+                usuario.getId(), new PedidoRequestDTO(FormaDePago.TRANSFERENCIA)));
+    }
+
+    @Test
+    void unPedidoPagadoNoSePuedeCancelar() {
+        Usuario usuario = crearUsuario();
+        Producto producto = crearProducto(2);
+        Carrito carrito = new Carrito();
+        carrito.setEstado(EstadoCarrito.ACTIVO);
+        carrito.setUsuario(usuario);
+        carritoRepository.save(carrito);
+        carritoService.agregarAlCarrito(usuario.getId(), new ItemCarritoRequestDTO(1, producto.getId()));
+        entityManager.flush();
+        entityManager.clear();
+        var pedido = pedidoService.crearPedido(usuario.getId(), new PedidoRequestDTO(FormaDePago.TRANSFERENCIA));
+        assertFalse(pedido.pagado());
+
+        var pagado = pedidoService.marcarComoPagado(pedido.id());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertTrue(pagado.pagado());
+        assertTrue(pedidoRepository.findById(pedido.id()).orElseThrow().isPagado());
+        assertThrows(BadRequestException.class, () -> pedidoService.cancelarPedido(pedido.id()));
+        assertFalse(pedidoRepository.findById(pedido.id()).orElseThrow().isEliminado());
+    }
+
+    @Test
+    void unClienteNoPuedeMarcarUnPedidoComoPagado() throws Exception {
+        Usuario cliente = crearUsuario();
+        mvc.perform(patch("/api/pedidos/{id}/pagado", 1)
+                        .header("Authorization", "Bearer " + tokens.generarToken(cliente)))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void loginConContrasenaIncorrectaDevuelve401() throws Exception {
         Usuario cliente = crearUsuario();
         cliente.setContrasena(passwordEncoder.encode("clave-valida"));
@@ -198,6 +249,8 @@ class PersistenciaPedidoTest {
         usuario.setApellido("Integración");
         usuario.setMail("pedido-" + UUID.randomUUID() + "@ejemplo.com");
         usuario.setContrasena("no-utilizable-en-login");
+        // Celular válido: confirmar un pedido lo exige (RN30).
+        usuario.setCelular("+543541607055");
         usuario.setRol(Rol.USUARIO);
         return usuarioRepository.save(usuario);
     }

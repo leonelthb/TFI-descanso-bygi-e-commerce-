@@ -20,6 +20,12 @@ export interface Pedido {
     fechaAlta: string
     cancelado: boolean
     detalles: DetallePedido[]
-    // Indicador de pago que marca el administrador. Hoy el backend no lo envía: si falta, se trata como false.
+    // Indicador de pago que marca el administrador. Opcional por si el frontend se publica antes que el backend:
+    // si falta, se trata como false.
     pagado?: boolean
+    // Datos de contacto del cliente, para coordinar el pago por WhatsApp desde el panel de administración.
+    usuarioNombre?: string
+    usuarioApellido?: string
+    usuarioMail?: string
+    usuarioCelular?: string | null
 }

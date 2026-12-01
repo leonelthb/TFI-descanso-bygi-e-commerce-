@@ -126,11 +126,11 @@ Una vez confirmado el pedido, los productos incluidos en el carrito utilizado pa
 
 ### RN29 — Cancelacion del pedido
 
-Un pedido podra ser cancelado antes de finalizar la operacion de compra. Si la cancelacion se produce luego del descuento de stock, el sistema debera reintegrar al stock la cantidad de productos correspondiente.
+Un pedido podra ser cancelado antes de finalizar la operacion de compra, salvo que ya este marcado como pagado (ver RN32). Si la cancelacion se produce luego del descuento de stock, el sistema debera reintegrar al stock la cantidad de productos correspondiente.
 
 ### RN30 — Celular para confirmar el pedido
 
-Para confirmar un pedido, el usuario debera tener un celular cargado. Si no lo tiene, el checkout lo solicita antes de confirmar y lo guarda en su cuenta. Si el usuario ya tiene celular, no se vuelve a solicitar.
+Para confirmar un pedido, el usuario debera tener un celular cargado con el formato indicado abajo. Si no lo tiene, o si el que tiene no cumple ese formato, el checkout lo solicita antes de confirmar y lo guarda en su cuenta. Si el usuario ya tiene un celular valido, no se vuelve a solicitar.
 
 El campo muestra el prefijo fijo +54 (Argentina), que no se puede editar. El cliente escribe solo el codigo de area y el numero (por ejemplo, `3541 607055`), nunca el codigo de pais ni el 9 de celular. Antes de guardarlo, el sistema:
 
@@ -140,7 +140,7 @@ El campo muestra el prefijo fijo +54 (Argentina), que no se puede editar. El cli
 
 El resultado debe tener solo digitos, entre 10 y 11 sin contar el 54. Se guarda como `+54` seguido solo de digitos y **sin el 9 de celular**, por ejemplo `+543541607055`. Si el cliente escribe el 54 o el 9, el sistema le pide que no los incluya.
 
-Actualmente esta regla se valida en la interfaz web del checkout. La API todavia no rechaza pedidos de usuarios sin celular, y el registro y el perfil no aplican este formato.
+La API tambien aplica esta regla: rechaza la confirmacion del pedido si el celular del usuario falta o no cumple el formato. El registro y el perfil todavia no aplican este formato; por eso el checkout vuelve a pedir el celular cuando el guardado no es valido.
 
 ### RN31 — Coordinacion del pago
 
@@ -149,3 +149,7 @@ El pago no se realiza dentro del sistema. El administrador coordina el pago con 
 El enlace se arma siempre con el formato movil argentino: `549` + codigo de area + numero. Por ejemplo, el celular guardado `+543541607055` genera `wa.me/5493541607055`. El 9 solo se agrega al armar el enlace; el dato guardado no se modifica.
 
 Si el cliente no tiene celular, o el celular no empieza con 54, no tiene 10 u 11 digitos despues del 54, o ya trae un 0 o un 9 despues del 54, el sistema no genera el enlace y le muestra al administrador el aviso "Revisar celular del cliente en Gestión de usuarios".
+
+### RN32 — Indicador de pago
+
+Despues de coordinar el pago, el administrador marca manualmente el pedido como pagado desde la gestion de pedidos. Un pedido pagado no se puede cancelar, y un pedido cancelado no se puede marcar como pagado. El sistema no verifica el pago: el indicador refleja lo que informa el administrador.

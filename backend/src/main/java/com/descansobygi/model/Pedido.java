@@ -4,6 +4,7 @@ package com.descansobygi.model;
 import com.descansobygi.enums.FormaDePago;
 import jakarta.persistence.*;
 import org.hibernate.annotations.Check;
+import org.hibernate.annotations.ColumnDefault;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -39,6 +40,12 @@ public class Pedido extends Base {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
+
+    // Lo marca el administrador después de coordinar el pago por WhatsApp. Un pedido pagado no se puede cancelar.
+    // El valor por defecto permite agregar la columna en tablas que ya tienen pedidos.
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean pagado = false;
 
     @OneToMany(mappedBy = "pedido", fetch = FetchType.LAZY)
     private Set<DetallePedido> detalles = new HashSet<>();

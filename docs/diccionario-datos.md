@@ -147,6 +147,7 @@ Relaciones:
 | total | NUMERIC(10,2) | NOT NULL, CHECK | Importe total del pedido |
 | forma_de_pago | VARCHAR(20) | NOT NULL, CHECK | Forma de pago seleccionada |
 | usuario_id | BIGINT | FK, NOT NULL | Identificador del usuario que realizo el pedido |
+| pagado | BOOLEAN | NOT NULL, DEFAULT FALSE | Indica si el administrador marco el pedido como pagado |
 
 Valores permitidos para `forma_de_pago`:
 
@@ -158,7 +159,7 @@ Relaciones:
 
 - `usuario_id` referencia a `usuarios.id`.
 
-> Nota: La tabla `pedidos` no contiene un campo `estado`. Esta previsto un indicador de pago `pagado` (BOOLEAN, NOT NULL, valor por defecto FALSE) que el administrador marcara manualmente despues de coordinar el pago con el cliente por WhatsApp. **Todavia no esta implementado:** la columna no existe en la base y la API no lo devuelve. La pantalla Gestion de pedidos ya muestra el boton "Marcar como pagado", deshabilitado con el aviso "Pendiente de backend".
+> Nota: La tabla `pedidos` no contiene un campo `estado`. En su lugar tiene el indicador de pago `pagado`, que el administrador marca manualmente desde Gestion de pedidos despues de coordinar el pago con el cliente por WhatsApp (`PATCH /api/pedidos/{id}/pagado`). Un pedido pagado no se puede cancelar, y un pedido cancelado no se puede marcar como pagado (RN32).
 
 ---
 

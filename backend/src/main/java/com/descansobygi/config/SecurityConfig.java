@@ -75,9 +75,10 @@ public class SecurityConfig {
                         // El resto de la gestión de usuarios: solo administradores (RF22).
                         .requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
 
-                        // Listar todos los pedidos y cancelarlos: solo administradores (RF21).
+                        // Listar todos los pedidos, cancelarlos y marcarlos como pagados: solo administradores (RF21).
                         .requestMatchers(HttpMethod.GET, "/api/pedidos").hasRole("ADMINISTRADOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/pedidos/*").hasRole("ADMINISTRADOR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/pagado").hasRole("ADMINISTRADOR")
 
                         // Todo lo demás (carrito y pedidos propios) requiere un token JWT válido.
                         .anyRequest().authenticated()

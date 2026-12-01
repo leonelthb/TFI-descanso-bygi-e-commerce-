@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import axios from 'axios'
 import Encabezado from '../components/Encabezado'
 import PiePagina from '../components/PiePagina'
 import { useCarrito } from '../contexts/useCarrito'
@@ -15,7 +16,10 @@ const formatearPrecio = (valor: number) =>
         maximumFractionDigits: 2,
     }).format(valor)
 
-type CelularNormalizado = { valor: string; error: '' } | { valor: ''; error: string }
+// Formato guardado: +54 seguido de 10 u 11 dígitos, sin 0 ni 9 al inicio. Es el mismo que valida el backend.
+const FORMATO_CELULAR = /^\+54[1-8]\d{9,10}$/
+
+type CelularNormalizado ={ valor: string; error: '' } | { valor: ''; error: string }
 
 const rechazarCelular = (mensaje: string): CelularNormalizado => ({ valor: '', error: mensaje })
 
@@ -75,7 +79,11 @@ function Checkout() {
     }, [])
 
     const cargandoPerfil = celularGuardado === undefined && !errorPerfil
-    const necesitaCelular = celularGuardado !== undefined && !celularGuardado?.trim()
+    // El backend solo confirma pedidos con el celular en formato +54 (RN30). Si el guardado no lo cumple
+    // (por ejemplo, uno cargado en el registro con otro formato), lo pedimos de nuevo.
+    const celularGuardadoValido = Boolean(celularGuardado && FORMATO_CELULAR.test(celularGuardado))
+    const necesitaCelular = celularGuardado !== undefined && !celularGuardadoValido
+    const celularAnteriorInvalido = necesitaCelular && Boolean(celularGuardado?.trim())
 
     // La API usa el carrito autenticado y recalcula el total y el stock; no confiamos en el total del navegador.
     const confirmar = async (event: FormEvent) => {
@@ -102,8 +110,10 @@ function Checkout() {
             // La confirmación ya se guardó. Si falla solo la actualización del carrito, igual mostramos el pedido.
             try { await recargar() } catch { /* El pedido ya quedó creado. */ }
             navigate(`/pedido-confirmado/${pedido.id}`)
-        } catch {
-            setError('No se pudo confirmar el pedido. Revisá el stock y volvé a intentar.')
+        } catch (err) {
+            // Mostramos el motivo que informa la API (stock insuficiente, celular inválido, etc.) cuando lo hay.
+            const detalle: unknown = axios.isAxiosError(err) ? err.response?.data?.detalles?.[0] : undefined
+            setError(typeof detalle === 'string' ? detalle : 'No se pudo confirmar el pedido. Revisá el stock y volvé a intentar.')
         } finally {
             setEnviando(false)
         }
@@ -156,6 +166,7 @@ function Checkout() {
                                     Celular <span className="font-normal text-brand-700">(obligatorio)</span>
                                 </label>
                                 <p id="celular-ayuda" className="mt-1 text-sm text-brand-700">
+                                    {celularAnteriorInvalido && `El celular de tu cuenta (${celularGuardado}) no tiene el formato que necesitamos. Escribilo de nuevo. `}
                                     Lo usamos para coordinar el pago por WhatsApp. Escribí el código de área y el número; el +54 ya está incluido. Ejemplo: 3541 607055.
                                 </p>
                                 <div className="mt-2 flex rounded-lg border border-brand-300 bg-white focus-within:ring-2 focus-within:ring-brand-700">

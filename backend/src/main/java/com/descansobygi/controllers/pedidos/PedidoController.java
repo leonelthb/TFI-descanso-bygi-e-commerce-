@@ -70,6 +70,19 @@ public class PedidoController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/{id}/pagado")
+    // Solo ADMINISTRADOR (ver SecurityConfig). Se usa después de coordinar el pago por WhatsApp.
+    @Operation(summary = "Marcar pedido como pagado", description = "Marca el pedido como pagado; después no se puede cancelar (solo administrador)")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Pedido marcado como pagado"),
+            @ApiResponse(responseCode = "400", description = "El pedido está cancelado"),
+            @ApiResponse(responseCode = "403", description = "Sin permisos"),
+            @ApiResponse(responseCode = "404", description = "Pedido no encontrado")
+    })
+    public ResponseEntity<PedidoResponseDTO> marcarComoPagado(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(pedidoService.marcarComoPagado(id));
+    }
+
     // Lista todos los pedidos registrados. Solo ADMINISTRADOR (ver SecurityConfig).
     @GetMapping
     @Operation(
