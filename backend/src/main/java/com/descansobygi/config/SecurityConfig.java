@@ -4,6 +4,7 @@ package com.descansobygi.config;
 import com.descansobygi.security.JsonErrorHandlers;
 import com.descansobygi.security.JwtAuthenticationFilter;
 import com.descansobygi.security.JwtTokenProvider;
+import com.descansobygi.repository.usuarios.UsuarioRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,7 +36,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, UsuarioRepository usuarioRepository) throws Exception {
 
         http
                 // CSRF no aplica: la API no usa cookies de sesión, usa tokens JWT.
@@ -91,7 +92,7 @@ public class SecurityConfig {
                 )
 
                 // El filtro JWT corre antes que el filtro estándar de usuario/contraseña.
-                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider),
+                .addFilterBefore(new JwtAuthenticationFilter(jwtTokenProvider, usuarioRepository),
                         UsernamePasswordAuthenticationFilter.class)
 
                 // Desactiva el formulario de login y HTTP Basic: el login es POST /api/auth/login.

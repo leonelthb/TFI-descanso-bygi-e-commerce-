@@ -1,6 +1,7 @@
 
 package com.descansobygi.repository.usuarios;
 
+import com.descansobygi.enums.Rol;
 import com.descansobygi.model.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,9 @@ import java.util.Optional;
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByIdAndEliminadoFalse(Long id);
+
+    @Query("SELECT u.rol FROM Usuario u WHERE u.id = :id AND u.eliminado = false")
+    Optional<Rol> findRolActivoPorId(@Param("id") Long id);
 
     boolean existsByMail(String mail);  // Para registro (verificar duplicado)
     @Query("SELECT u FROM Usuario u WHERE u.mail = :mail AND u.eliminado = false")

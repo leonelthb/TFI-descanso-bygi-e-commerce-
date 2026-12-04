@@ -30,10 +30,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -289,6 +296,114 @@ class PersistenciaPedidoTest {
                                 {"celular":""}
                                 """))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void unTokenPrevioRespetaElRolActualYLaBajaDeLaCuenta() throws Exception {
+        Usuario usuario = crearUsuario();
+        usuario.setRol(Rol.ADMINISTRADOR);
+        usuarioRepository.saveAndFlush(usuario);
+        String bearer = "Bearer " + tokens.generarToken(usuario);
+
+        mvc.perform(get("/api/pedidos").header("Authorization", bearer))
+                .andExpect(status().isOk());
+        usuario.setRol(Rol.USUARIO);
+        usuarioRepository.saveAndFlush(usuario);
+        mvc.perform(get("/api/pedidos").header("Authorization", bearer))
+                .andExpect(status().isForbidden());
+
+        usuario.setEliminado(true);
+        usuarioRepository.saveAndFlush(usuario);
+        mvc.perform(get("/api/usuarios/me").header("Authorization", bearer))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void dosConfirmacionesDelMismoCarritoGeneranUnSoloPedido() throws Exception {
+        var datos = prepararCarritoConcurrente();
+        try {
+            Runnable confirmar = () -> pedidoService.crearPedido(
+                    datos.usuario(), new PedidoRequestDTO(FormaDePago.TRANSFERENCIA));
+            assertEquals(1, ejecutarEnParalelo(confirmar, confirmar));
+            assertEquals(1, pedidoRepository.findByUsuarioIdAndEliminadoFalseOrderByFechaAltaDesc(datos.usuario()).size());
+            assertEquals(4, productoRepository.findById(datos.producto()).orElseThrow().getStock());
+        } finally {
+            limpiarCarritoConcurrente(datos);
+        }
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void pagoYCancelacionSimultaneosDejanUnSoloEstado() throws Exception {
+        var datos = prepararCarritoConcurrente();
+        try {
+            Long id = pedidoService.crearPedido(
+                    datos.usuario(), new PedidoRequestDTO(FormaDePago.TRANSFERENCIA)).id();
+            assertEquals(1, ejecutarEnParalelo(
+                    () -> pedidoService.marcarComoPagado(id),
+                    () -> pedidoService.cancelarPedido(id)));
+
+            var pedido = pedidoRepository.findById(id).orElseThrow();
+            assertTrue(pedido.isPagado() ^ pedido.isEliminado());
+            assertEquals(pedido.isPagado() ? 4 : 5,
+                    productoRepository.findById(datos.producto()).orElseThrow().getStock());
+        } finally {
+            limpiarCarritoConcurrente(datos);
+        }
+    }
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private record CarritoConcurrente(Long usuario, Long carrito, Long producto, Long categoria, Long marca) {}
+
+    private CarritoConcurrente prepararCarritoConcurrente() {
+        return new TransactionTemplate(transactionManager).execute(status -> {
+            Usuario usuario = crearUsuario();
+            Producto producto = crearProducto(5);
+            Carrito carrito = new Carrito();
+            carrito.setEstado(EstadoCarrito.ACTIVO);
+            carrito.setUsuario(usuario);
+            carrito = carritoRepository.save(carrito);
+            carritoService.agregarAlCarrito(usuario.getId(), new ItemCarritoRequestDTO(1, producto.getId()));
+            return new CarritoConcurrente(usuario.getId(), carrito.getId(), producto.getId(),
+                    producto.getCategoria().getId(), producto.getMarca().getId());
+        });
+    }
+
+    private void limpiarCarritoConcurrente(CarritoConcurrente datos) {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            jdbc.update("DELETE FROM detalles_pedido WHERE pedido_id IN (SELECT id FROM pedidos WHERE usuario_id = ?)", datos.usuario());
+            jdbc.update("DELETE FROM pedidos WHERE usuario_id = ?", datos.usuario());
+            jdbc.update("DELETE FROM items_carrito WHERE carrito_id = ?", datos.carrito());
+            jdbc.update("DELETE FROM carritos WHERE id = ?", datos.carrito());
+            jdbc.update("DELETE FROM usuarios WHERE id = ?", datos.usuario());
+            jdbc.update("DELETE FROM productos WHERE id = ?", datos.producto());
+            jdbc.update("DELETE FROM categorias WHERE id = ?", datos.categoria());
+            jdbc.update("DELETE FROM marcas WHERE id = ?", datos.marca());
+        });
+    }
+
+    private int ejecutarEnParalelo(Runnable primera, Runnable segunda) throws Exception {
+        var inicio = new CyclicBarrier(2);
+        try (var hilos = Executors.newFixedThreadPool(2)) {
+            var uno = hilos.submit(() -> ejecutarDesdeBarrera(inicio, primera));
+            var dos = hilos.submit(() -> ejecutarDesdeBarrera(inicio, segunda));
+            return uno.get(15, TimeUnit.SECONDS) + dos.get(15, TimeUnit.SECONDS);
+        }
+    }
+
+    private int ejecutarDesdeBarrera(CyclicBarrier inicio, Runnable accion) throws Exception {
+        inicio.await(5, TimeUnit.SECONDS);
+        try {
+            accion.run();
+            return 1;
+        } catch (BadRequestException esperada) {
+            return 0;
+        }
     }
 
     private Usuario crearUsuario() {

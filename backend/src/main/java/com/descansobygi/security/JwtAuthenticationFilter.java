@@ -1,5 +1,6 @@
 package com.descansobygi.security;
 
+import com.descansobygi.repository.usuarios.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,8 +24,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider jwtTokenProvider;
 
-    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider) {
+    private final UsuarioRepository usuarioRepository;
+
+    public JwtAuthenticationFilter(JwtTokenProvider jwtTokenProvider, UsuarioRepository usuarioRepository) {
         this.jwtTokenProvider = jwtTokenProvider;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -38,17 +42,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // 2. Si hay token y es válido, cargar el usuario en el SecurityContext.
         if (token != null && jwtTokenProvider.validarToken(token)) {
             Long usuarioId = jwtTokenProvider.obtenerUsuarioId(token);
-            String rol = jwtTokenProvider.obtenerRol(token);
-
-            // Spring Security trabaja los roles con el prefijo "ROLE_".
-            List<SimpleGrantedAuthority> permisos = List.of(new SimpleGrantedAuthority("ROLE_" + rol));
-
-            // principal = id del usuario; credenciales = null (ya se validó el token).
-            UsernamePasswordAuthenticationToken autenticacion =
-                    new UsernamePasswordAuthenticationToken(usuarioId, null, permisos);
-
-            // 3. A partir de acá, Spring considera autenticada esta request.
-            SecurityContextHolder.getContext().setAuthentication(autenticacion);
+            // El rol vigente en la base prevalece sobre el del token emitido al iniciar sesión.
+            usuarioRepository.findRolActivoPorId(usuarioId).ifPresent(rol -> {
+                var permisos = List.of(new SimpleGrantedAuthority("ROLE_" + rol.name()));
+                var autenticacion = new UsernamePasswordAuthenticationToken(usuarioId, null, permisos);
+                SecurityContextHolder.getContext().setAuthentication(autenticacion);
+            });
         }
 
         // 4. Continuar con la cadena. Si no había token válido, el request sigue

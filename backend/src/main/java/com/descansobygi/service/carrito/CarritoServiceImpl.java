@@ -9,11 +9,9 @@ import com.descansobygi.exception.ResourceNotFoundException;
 import com.descansobygi.model.Carrito;
 import com.descansobygi.model.ItemCarrito;
 import com.descansobygi.model.Producto;
-import com.descansobygi.model.Usuario;
 import com.descansobygi.repository.carrito.CarritoRepository;
 import com.descansobygi.repository.carrito.ItemCarritoRepository;
 import com.descansobygi.repository.catalogo.ProductoRepository;
-import com.descansobygi.repository.usuarios.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,7 +39,7 @@ public class CarritoServiceImpl  implements ICarritoService{
     @Transactional
     @Override
     public ItemCarritoResponseDTO agregarAlCarrito(Long usuarioId, ItemCarritoRequestDTO dto) {
-        Carrito carrito = obtenerCarritoActivoOThrow(usuarioId);
+        Carrito carrito = bloquearCarritoActivo(usuarioId);
 
         Producto producto = productoRepository.findById(dto.productoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
@@ -99,7 +97,7 @@ public class CarritoServiceImpl  implements ICarritoService{
     @Transactional
     @Override
     public void vaciarCarrito(Long usuarioId) {
-        Carrito carrito = obtenerCarritoActivoOThrow(usuarioId);
+        Carrito carrito = bloquearCarritoActivo(usuarioId);
         var items = itemCarritoRepository.findByCarritoIdAndEliminadoFalse(carrito.getId());
         items.forEach(item -> item.setEliminado(true));
         itemCarritoRepository.saveAll(items);
@@ -112,15 +110,18 @@ public class CarritoServiceImpl  implements ICarritoService{
                 .orElseThrow(() -> new ResourceNotFoundException("Carrito activo no encontrado"));
     }
 
+    private Carrito bloquearCarritoActivo(Long usuarioId) {
+        return carritoRepository.findActivoParaActualizar(usuarioId, EstadoCarrito.ACTIVO)
+                .orElseThrow(() -> new ResourceNotFoundException("Carrito activo no encontrado"));
+    }
+
     private ItemCarrito obtenerItemDelUsuarioOThrow(Long usuarioId, Long itemId) {
+        Carrito carrito = bloquearCarritoActivo(usuarioId);
         ItemCarrito item = itemCarritoRepository.findById(itemId)
                 .orElseThrow(() -> new ResourceNotFoundException("Item no encontrado"));
 
         // Verifica que el item pertenezca al carrito activo del usuario
-        if (!item.getCarrito().getUsuario().getId().equals(usuarioId)
-                || item.isEliminado()
-                || item.getCarrito().isEliminado()
-                || item.getCarrito().getEstado() != EstadoCarrito.ACTIVO) {
+        if (!item.getCarrito().getId().equals(carrito.getId()) || item.isEliminado()) {
             throw new ResourceNotFoundException("Item no encontrado");
         }
         return item;

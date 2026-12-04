@@ -21,6 +21,11 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @Query("SELECT p FROM Producto p WHERE p.id = :id AND p.eliminado = false")
     Optional<Producto> findActivoPorIdParaActualizar(@Param("id") Long id);
 
+    // También se repone stock si el producto se dio de baja después de la compra.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Producto p WHERE p.id = :id")
+    Optional<Producto> findPorIdParaActualizar(@Param("id") Long id);
+
     @Query("SELECT p FROM Producto p WHERE LOWER(p.nombre) LIKE LOWER(CONCAT('%', :nombre, '%')) AND p.eliminado = false")
     List<Producto> findByNombreActivo(@Param("nombre") String nombre);
     @Query("SELECT p FROM Producto p WHERE p.categoria.id = :categoriaId AND p.eliminado = false")

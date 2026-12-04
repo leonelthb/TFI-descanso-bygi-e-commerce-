@@ -58,8 +58,8 @@ public class PedidoServiceImpl implements IPedidoService{
             throw new BadRequestException("Cargá un celular válido para confirmar el pedido");
         }
 
-        // Obtener carrito activo
-        Carrito carrito = carritoRepository.findByUsuarioIdAndEstadoAndEliminadoFalse(usuarioId, EstadoCarrito.ACTIVO)
+        // Serializar la confirmación con otras operaciones sobre este carrito.
+        Carrito carrito = carritoRepository.findActivoParaActualizar(usuarioId, EstadoCarrito.ACTIVO)
                 .orElseThrow(() -> new ResourceNotFoundException("Carrito no encontrado"));
 
         List<ItemCarrito> items = carrito.getItems().stream()
@@ -148,7 +148,7 @@ public class PedidoServiceImpl implements IPedidoService{
     @Transactional
     @Override
     public PedidoResponseDTO cancelarPedido(Long id) {
-        Pedido pedido = pedidoRepository.findById(id)
+        Pedido pedido = pedidoRepository.findPorIdParaActualizar(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
 
         // Un pedido ya cancelado no se puede volver a cancelar:
@@ -162,11 +162,14 @@ public class PedidoServiceImpl implements IPedidoService{
             throw new BadRequestException("No se puede cancelar un pedido pagado");
         }
 
-        // Devolver stock
-        for (DetallePedido detalle : pedido.getDetalles()) {
-            Producto producto = detalle.getProducto();
+        // Mantener el mismo orden de bloqueo que durante la confirmación.
+        var detalles = pedido.getDetalles().stream()
+                .sorted(java.util.Comparator.comparing(detalle -> detalle.getProducto().getId()))
+                .toList();
+        for (DetallePedido detalle : detalles) {
+            Producto producto = productoRepository.findPorIdParaActualizar(detalle.getProducto().getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Producto no encontrado"));
             producto.setStock(producto.getStock() + detalle.getCantidad());
-            productoRepository.save(producto);
         }
 
         // Marcar como eliminado
@@ -177,7 +180,7 @@ public class PedidoServiceImpl implements IPedidoService{
     @Transactional
     @Override
     public PedidoResponseDTO marcarComoPagado(Long id) {
-        Pedido pedido = pedidoRepository.findById(id)
+        Pedido pedido = pedidoRepository.findPorIdParaActualizar(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido no encontrado"));
 
         if (pedido.isEliminado()) {

@@ -86,7 +86,7 @@ El sistema debera utilizar PostgreSQL para la persistencia de los datos.
 La informacion del sistema debera almacenarse de forma persistente en la base de datos.
 
 ### RNF06 — Seguridad
-El sistema debera controlar el acceso a las funcionalidades segun el rol del usuario.
+El sistema controla el acceso según el rol vigente del usuario. La API comprueba que la cuenta siga activa en cada solicitud autenticada. Una baja bloquea el acceso incluso si la sesión tenía un token sin vencer.
 
 ### RNF07 — Interfaz adaptable
 La interfaz debera adaptarse a diferentes tamanos de pantalla, incluyendo dispositivos moviles y de escritorio.
