@@ -311,6 +311,14 @@ No guardes credenciales en estos archivos ni en el repositorio; ingresalas en la
 
 Ingresá con `admin@example.com` en el [panel de administración](https://tfi-descanso-bygi-e-commerce.netlify.app/admin). El equipo entrega la contraseña por privado. La cuenta tiene el rol administrador en la aplicación desplegada y está destinada a la evaluación en el entorno de prueba.
 
+#### Seguridad y coordinación del pago
+
+El registro exige al menos ocho caracteres y aplica el máximo técnico de BCrypt de 72 bytes UTF-8. El celular es opcional en el registro, perfil y gestión de usuarios. Los formularios normalizan los números y la API valida el formato. Para confirmar un pedido, el celular es obligatorio.
+
+La forma de pago registra el medio que el cliente eligió para coordinar con el comercio. El enlace abre WhatsApp con un mensaje preparado. El administrador marca el pedido como pagado de forma manual después de verificarlo por fuera de la aplicación. Después de la evaluación, desactivá la cuenta de prueba desde Gestión de usuarios.
+
+Consultá [las reglas de celular y pago](./docs/reglas-negocio.md#rn30--celular-para-confirmar-el-pedido) y [la política de contraseñas](./docs/requisitos.md#rnf11--contraseñas).
+
 #### Crear el primer administrador
 
 El registro público crea usuarios con rol `USUARIO`; no permite elegir ni asignarse el rol administrador. Para habilitar el panel en un entorno nuevo:

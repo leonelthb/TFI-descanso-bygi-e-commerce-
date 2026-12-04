@@ -1,5 +1,13 @@
 # Verificación de la entrega
 
+## Actualización del 4 de diciembre de 2026
+
+- **Backend local.** Pasaron 15 pruebas con Java 21 y PostgreSQL 18. La suite cubre el celular requerido en el pedido, el rechazo de cancelación de un pedido pagado y la restricción 403 al marcar un pago como cliente. Los dos casos nuevos verifican el formato de celular en alta, perfil y administración, contraseñas cortas, el límite de BCrypt en bytes y el alta con contraseña de más de diez caracteres.
+- **Frontend local.** Compiló con TypeScript y Vite. Se verificaron ocho casos de normalización, incluidos el número local, el formato guardado y la entrada con prefijo y separadores.
+- **Producción.** El catálogo de Netlify y la API de productos de Render devolvieron HTTP 200. El OpenAPI desplegado todavía no expone PATCH /api/pedidos/{id}/pagado. Quedan pendientes el despliegue de esta revisión y el recorrido de cliente y administrador desde el navegador, incluida la coordinación por enlace de WhatsApp y la marcación manual del pago con una orden de prueba.
+
+## Registro histórico del 24 de noviembre de 2026
+
 Pruebas realizadas el 24 de noviembre de 2026 sobre [la tienda pública](https://tfi-descanso-bygi-e-commerce.netlify.app/) y [la API de Render](https://descanso-by-gi-api.onrender.com/api/catalogo/producto).
 
 ## Producción

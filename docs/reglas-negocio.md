@@ -140,7 +140,7 @@ El campo muestra el prefijo fijo +54 (Argentina), que no se puede editar. El cli
 
 El resultado debe tener solo digitos, entre 10 y 11 sin contar el 54. Se guarda como `+54` seguido solo de digitos y **sin el 9 de celular**, por ejemplo `+543541607055`. Si el cliente escribe el 54 o el 9, el sistema le pide que no los incluya.
 
-La API tambien aplica esta regla: rechaza la confirmacion del pedido si el celular del usuario falta o no cumple el formato. El registro y el perfil todavia no aplican este formato; por eso el checkout vuelve a pedir el celular cuando el guardado no es valido.
+La API tambien aplica esta regla: rechaza la confirmacion del pedido si el celular del usuario falta o no cumple el formato. Registro, perfil y gestión de usuarios normalizan el dato antes de guardarlo. La API acepta un campo vacío u omitido fuera del checkout y rechaza un número que incumpla el formato. El checkout vuelve a pedir el celular si detecta un dato anterior inválido.
 
 ### RN31 — Coordinacion del pago
 

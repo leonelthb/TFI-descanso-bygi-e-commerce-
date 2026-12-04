@@ -99,3 +99,7 @@ El sistema debera mantener la integridad y consistencia de la informacion almace
 
 ### RNF10 — Disponibilidad
 El sistema debera permitir el acceso a las funcionalidades disponibles durante el funcionamiento normal de la aplicacion.
+
+### RNF11 — Contraseñas
+
+Las nuevas contraseñas deben tener al menos ocho caracteres. El sistema admite hasta 72 bytes en UTF-8 por el límite técnico de BCrypt. Guarda únicamente el hash. Las cuentas existentes pueden seguir ingresando con su contraseña anterior.

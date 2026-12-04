@@ -1,3 +1,4 @@
+import { normalizarCelular } from '../utils/celular'
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -44,6 +45,12 @@ function Registro() {
 
         setMensaje('')
         setError('')
+        const celular = normalizarCelular(formulario.celular ?? '')
+        if (celular.error) { setError(celular.error); return }
+        if (new TextEncoder().encode(formulario.contrasena).length > 72) {
+            setError('La contraseña no puede superar los 72 bytes en UTF-8.')
+            return
+        }
         setCargando(true)
 
         try {
@@ -52,7 +59,7 @@ function Registro() {
                 nombre: formulario.nombre.trim(),
                 apellido: formulario.apellido.trim(),
                 mail: formulario.mail.trim(),
-                celular: formulario.celular?.trim() || undefined,
+                celular: celular.valor || undefined,
             }
 
             const usuario = await registrarUsuario(datos)
@@ -193,11 +200,10 @@ function Registro() {
                             type="password"
                             value={formulario.contrasena}
                             onChange={manejarCambio}
-                            minLength={4}
-                            maxLength={10}
+                            minLength={8}
                             required
                             className="w-full rounded-lg border border-brand-300 bg-white px-4 py-3 text-brand-950 outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-300"
-                            placeholder="Entre 4 y 10 caracteres"
+                            placeholder="Al menos 8 caracteres"
                         />
                     </div>
 

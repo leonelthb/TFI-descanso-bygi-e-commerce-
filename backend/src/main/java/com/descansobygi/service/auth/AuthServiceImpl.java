@@ -1,5 +1,6 @@
 package com.descansobygi.service.auth;
 
+import java.nio.charset.StandardCharsets;
 import com.descansobygi.dto.login.LoginRequestDTO;
 import com.descansobygi.dto.login.LoginResponseDTO;
 import com.descansobygi.exception.InvalidCredentialsException;
@@ -23,6 +24,9 @@ public class AuthServiceImpl implements IAuthService {
     @Transactional(readOnly = true)
     @Override
     public LoginResponseDTO login(LoginRequestDTO dto) {
+        if (dto.contrasena().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new InvalidCredentialsException();
+        }
         // 1. Buscar el usuario activo por mail (los eliminados no pueden loguearse).
         Usuario usuario = usuarioRepository.findByMailActivo(dto.mail())
                 .orElseThrow(InvalidCredentialsException::new);

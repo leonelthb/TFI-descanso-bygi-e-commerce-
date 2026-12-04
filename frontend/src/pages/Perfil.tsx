@@ -1,3 +1,4 @@
+import { normalizarCelular } from '../utils/celular'
 import { useEffect, useState, type FormEvent } from 'react'
 import Encabezado from '../components/Encabezado'
 import PiePagina from '../components/PiePagina'
@@ -18,9 +19,12 @@ function Perfil() {
     const guardar = async (event: FormEvent) => {
         event.preventDefault()
         if (!perfil) return
-        setGuardando(true); setError(''); setMensaje('')
+        setError(''); setMensaje('')
+        const celular = normalizarCelular(perfil.celular ?? '')
+        if (celular.error) { setError(celular.error); return }
+        setGuardando(true)
         try {
-            const actualizado = await actualizarMiPerfil({ nombre: perfil.nombre, apellido: perfil.apellido, mail: perfil.mail, celular: perfil.celular ?? '' })
+            const actualizado = await actualizarMiPerfil({ nombre: perfil.nombre, apellido: perfil.apellido, mail: perfil.mail, celular: celular.valor })
             setPerfil(actualizado); actualizarPerfil(actualizado); setMensaje('Perfil actualizado.')
         } catch {
             setError('No se pudo guardar. Revisá los datos y que el correo no esté registrado por otra cuenta.')
@@ -41,7 +45,7 @@ function Perfil() {
                 <h1 className="text-3xl font-bold text-brand-950">Mi perfil</h1>
                 {!perfil && !error && <p className="mt-5" role="status">Cargando perfil...</p>}
                 {perfil && <form onSubmit={(event) => void guardar(event)} className="mt-6 space-y-4 rounded-xl bg-white p-6 shadow">
-                    {campo('nombre', 'Nombre')}{campo('apellido', 'Apellido')}{campo('mail', 'Correo electrónico', 'email')}{campo('celular', 'Celular')}
+                    {campo('nombre', 'Nombre')}{campo('apellido', 'Apellido')}{campo('mail', 'Correo electrónico', 'email')}{campo('celular', 'Celular (opcional)', 'tel')}
                     {mensaje && <p role="status" className="text-green-800">{mensaje}</p>}{error && <p role="alert" className="text-red-700">{error}</p>}
                     <button disabled={guardando} className="rounded-lg bg-brand-800 px-6 py-3 font-semibold text-white disabled:opacity-60">{guardando ? 'Guardando...' : 'Guardar cambios'}</button>
                 </form>}

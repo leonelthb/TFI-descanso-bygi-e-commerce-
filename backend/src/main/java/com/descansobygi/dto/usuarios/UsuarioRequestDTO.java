@@ -27,11 +27,11 @@ public record UsuarioRequestDTO (
 
     // La contraseña se cifra al registrar y nunca se incluye en la respuesta.
     @NotBlank(message = "La contrasena es obligatoria")
-    @Size(min = 4, max = 10, message = "La contraseña debe tener entre 4 y 10 caracteres")
+    @Size(min = 8, message = "La contraseña debe tener al menos 8 caracteres")
     String contrasena,
 
-    // Celular opcional en el registro, con un máximo de 30 caracteres. Es obligatorio para confirmar un pedido (RN30).
-    @Size(max = 30, message = "El celular no puede superar los 30 caracteres")
+    // Celular opcional en el registro. Es obligatorio para confirmar un pedido (RN30).
+    @Pattern(regexp = "^$|^\\+54[1-8]\\d{9,10}$", message = "El celular debe tener formato +54 seguido de 10 u 11 dígitos, sin 0 ni 9 inicial")
     String celular
 
 

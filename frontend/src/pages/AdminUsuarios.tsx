@@ -1,3 +1,4 @@
+import { normalizarCelular } from '../utils/celular'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Encabezado from '../components/Encabezado'
@@ -24,10 +25,12 @@ function AdminUsuarios() {
     const guardar = async (event: React.FormEvent<HTMLFormElement>, usuario: UsuarioResponse) => {
         event.preventDefault(); setError('')
         const form = new FormData(event.currentTarget)
+        const celular = normalizarCelular(String(form.get('celular') ?? ''))
+        if (celular.error) { setError(celular.error); return }
         try {
             await adminService.editarUsuario(usuario.id, {
                 nombre: String(form.get('nombre') ?? ''), apellido: String(form.get('apellido') ?? ''),
-                mail: String(form.get('mail') ?? ''), celular: String(form.get('celular') ?? ''),
+                mail: String(form.get('mail') ?? ''), celular: celular.valor,
             })
             setEditando(null); await cargar()
         } catch { setError('No se pudo guardar. Revisá los datos y que el correo sea único.') }
@@ -52,7 +55,7 @@ function AdminUsuarios() {
                                 <input name="nombre" aria-label="Nombre" defaultValue={usuario.nombre} required maxLength={100} className="rounded border p-2" />
                                 <input name="apellido" aria-label="Apellido" defaultValue={usuario.apellido} required maxLength={100} className="rounded border p-2" />
                                 <input name="mail" aria-label="Correo" type="email" defaultValue={usuario.mail} required maxLength={150} className="rounded border p-2" />
-                                <input name="celular" aria-label="Celular" defaultValue={usuario.celular ?? ''} maxLength={30} className="rounded border p-2" />
+                                <input name="celular" type="tel" aria-label="Celular (opcional)" defaultValue={usuario.celular ?? ''} maxLength={30} className="rounded border p-2" />
                                 <div className="flex gap-3 sm:col-span-2"><button className="rounded bg-brand-800 px-4 py-2 font-semibold text-white">Guardar</button><button type="button" onClick={() => setEditando(null)} className="underline">Cancelar</button></div>
                             </form>
                         ) : (

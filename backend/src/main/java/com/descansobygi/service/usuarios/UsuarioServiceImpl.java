@@ -1,9 +1,11 @@
 package com.descansobygi.service.usuarios;
 
+import java.nio.charset.StandardCharsets;
 import com.descansobygi.dto.usuarios.UsuarioEditDTO;
 import com.descansobygi.dto.usuarios.UsuarioRequestDTO;
 import com.descansobygi.dto.usuarios.UsuarioResponseDTO;
 import com.descansobygi.enums.EstadoCarrito;
+import com.descansobygi.exception.BadRequestException;
 import com.descansobygi.exception.ResourceNotFoundException;
 import com.descansobygi.model.Carrito;
 import com.descansobygi.model.Usuario;
@@ -29,6 +31,9 @@ public class UsuarioServiceImpl implements IUsuarioService{
     @Transactional
     @Override
     public UsuarioResponseDTO registrar(UsuarioRequestDTO usuarioRequestDTO){
+        if (usuarioRequestDTO.contrasena().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BadRequestException("La contraseña no puede superar los 72 bytes en UTF-8");
+        }
         // Verificamos si el mail existe
         validarEmailNoExista(usuarioRequestDTO.mail());
 

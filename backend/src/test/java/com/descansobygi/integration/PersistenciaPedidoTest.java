@@ -243,6 +243,54 @@ class PersistenciaPedidoTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void registroRechazaCelularInvalidoYContrasenaCorta() throws Exception {
+        String base = """
+                {"nombre":"Cliente","apellido":"Prueba","mail":"registro-valido@example.com","contrasena":"%s","celular":"%s"}
+                """;
+        for (String payload : new String[]{
+                base.formatted("abc123", "+543541607055"),
+                base.formatted("clave-valida", "3541 607055"),
+                base.formatted("á".repeat(37), "+543541607055")}) {
+            mvc.perform(post("/api/usuarios/registrar")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/usuarios/registrar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(base.formatted("contraseña-de-prueba-larga", "+543541607055")))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void perfilYAdministracionRechazanCelularNoNormalizado() throws Exception {
+        Usuario cliente = crearUsuario();
+        Usuario admin = crearUsuario();
+        admin.setRol(Rol.ADMINISTRADOR);
+        usuarioRepository.saveAndFlush(admin);
+        String invalido = """
+                {"celular":"3541 607055"}
+                """;
+        mvc.perform(patch("/api/usuarios/me")
+                        .header("Authorization", "Bearer " + tokens.generarToken(cliente))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalido))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/usuarios/{id}", cliente.getId())
+                        .header("Authorization", "Bearer " + tokens.generarToken(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalido))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/usuarios/me")
+                        .header("Authorization", "Bearer " + tokens.generarToken(cliente))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"celular":""}
+                                """))
+                .andExpect(status().isOk());
+    }
+
     private Usuario crearUsuario() {
         Usuario usuario = new Usuario();
         usuario.setNombre("Usuario de prueba");

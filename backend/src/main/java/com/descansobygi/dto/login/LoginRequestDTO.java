@@ -14,7 +14,6 @@ public record LoginRequestDTO(
         String mail,
 
         @NotBlank(message = "La contrasena es obligatoria")
-        @Size(max = 72, message = "La contrasena no puede superar los 72 caracteres")
         String contrasena
 ){
 }
